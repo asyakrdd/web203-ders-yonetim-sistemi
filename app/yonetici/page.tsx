@@ -13,7 +13,6 @@ export default function YoneticiPage() {
   const [kullanicilar, setKullanicilar] = useState<any[]>([]);
   const [odevler, setOdevler] = useState<any[]>([]);
   const [teslimler, setTeslimler] = useState<any[]>([]);
-
   const [dersler, setDersler] = useState<any[]>([]);
   const [kayitlar, setKayitlar] = useState<any[]>([]);
   const [yukleniyor, setYukleniyor] = useState(true);
@@ -21,7 +20,6 @@ export default function YoneticiPage() {
   const [dersAdi, setDersAdi] = useState("");
   const [aciklama, setAciklama] = useState("");
   const [ogretmenId, setOgretmenId] = useState("");
-
   const [ogrenciId, setOgrenciId] = useState("");
   const [kayitDersId, setKayitDersId] = useState("");
 
@@ -48,20 +46,22 @@ export default function YoneticiPage() {
       return;
     }
 
-   
     const [
-  kullaniciSonuc,
-  dersSonuc,
-  kayitSonuc,
-  odevSonuc,
-  teslimSonuc
-] = await Promise.all([
-  supabase.from("kullanicilar").select("*").order("ad"),
-  supabase.from("dersler").select("*").order("ders_adi"),
-  supabase.from("kayitlar").select("*"),
-  supabase.from("odevler").select("*").order("son_teslim_tarihi"),
-  supabase.from("teslimler").select("*").order("teslim_tarihi", { ascending: false })
-]);
+      kullaniciSonuc,
+      dersSonuc,
+      kayitSonuc,
+      odevSonuc,
+      teslimSonuc,
+    ] = await Promise.all([
+      supabase.from("kullanicilar").select("*").order("ad"),
+      supabase.from("dersler").select("*").order("ders_adi"),
+      supabase.from("kayitlar").select("*"),
+      supabase.from("odevler").select("*").order("son_teslim_tarihi"),
+      supabase.from("teslimler").select("*").order("teslim_tarihi", {
+        ascending: false,
+      }),
+    ]);
+
     if (kullaniciSonuc.error) {
       alert("Kullanıcılar yüklenemedi: " + kullaniciSonuc.error.message);
     } else {
@@ -78,28 +78,27 @@ export default function YoneticiPage() {
       alert("Kayıtlar yüklenemedi: " + kayitSonuc.error.message);
     } else {
       setKayitlar(kayitSonuc.data || []);
-      if (odevSonuc.error) {
-  alert("Ödevler yüklenemedi: " + odevSonuc.error.message);
-} else {
-  setOdevler(odevSonuc.data || []);
-}
+    }
 
-if (teslimSonuc.error) {
-  alert("Teslimler yüklenemedi: " + teslimSonuc.error.message);
-} else {
-  setTeslimler(teslimSonuc.data || []);
-}
+    if (odevSonuc.error) {
+      alert("Ödevler yüklenemedi: " + odevSonuc.error.message);
+    } else {
+      setOdevler(odevSonuc.data || []);
+    }
+
+    if (teslimSonuc.error) {
+      alert("Teslimler yüklenemedi: " + teslimSonuc.error.message);
+    } else {
+      setTeslimler(teslimSonuc.data || []);
     }
 
     setYukleniyor(false);
   }
 
   async function rolDegistir(kullaniciId: string, yeniRol: string) {
-    const onay = window.confirm(
-      "Kullanıcının rolünü değiştirmek istiyor musunuz?"
-    );
-
-    if (!onay) return;
+    if (!window.confirm("Kullanıcının rolünü değiştirmek istiyor musunuz?")) {
+      return;
+    }
 
     const { error } = await supabase
       .from("kullanicilar")
@@ -126,7 +125,7 @@ if (teslimSonuc.error) {
     const { error } = await supabase.from("dersler").insert({
       ders_adi: dersAdi.trim(),
       aciklama: aciklama.trim(),
-      ogretmen_id: ogretmenId
+      ogretmen_id: ogretmenId,
     });
 
     if (error) {
@@ -151,7 +150,7 @@ if (teslimSonuc.error) {
 
     const { error } = await supabase.from("kayitlar").insert({
       ogrenci_id: ogrenciId,
-      ders_id: kayitDersId
+      ders_id: kayitDersId,
     });
 
     if (error) {
@@ -166,11 +165,13 @@ if (teslimSonuc.error) {
   }
 
   async function kayitSil(kayitId: string) {
-    const onay = window.confirm(
-      "Öğrencinin bu dersteki kaydını silmek istiyor musunuz?"
-    );
-
-    if (!onay) return;
+    if (
+      !window.confirm(
+        "Öğrencinin bu dersteki kaydını silmek istiyor musunuz?"
+      )
+    ) {
+      return;
+    }
 
     const { error } = await supabase
       .from("kayitlar")
@@ -193,366 +194,528 @@ if (teslimSonuc.error) {
 
   function kullaniciAdi(id: string) {
     const kisi = kullanicilar.find((k) => k.id === id);
-    return kisi ? `${kisi.ad || ""} ${kisi.soyad || ""}`.trim() : "Bilinmiyor";
+
+    return kisi
+      ? `${kisi.ad || ""} ${kisi.soyad || ""}`.trim()
+      : "Bilinmiyor";
   }
 
   function dersAdiBul(id: string) {
-  return dersler.find((d) => d.id === id)?.ders_adi || "Bilinmiyor";
-}
+    return dersler.find((d) => d.id === id)?.ders_adi || "Bilinmiyor";
+  }
 
-function odevBasligiBul(id: string) {
-  return odevler.find((o) => o.id === id)?.baslik || "Bilinmiyor";
-}
-
-  if (yukleniyor) {
-    return (
-      <div className="min-h-screen bg-slate-700 p-10 text-white">
-        Yükleniyor...
-      </div>
-    );
+  function odevBasligiBul(id: string) {
+    return odevler.find((o) => o.id === id)?.baslik || "Bilinmiyor";
   }
 
   const ogrenciler = kullanicilar.filter((k) => k.rol === "ogrenci");
   const ogretmenler = kullanicilar.filter((k) => k.rol === "ogretmen");
 
+  const kart =
+    "rounded-2xl border border-white/80 bg-white/90 p-6 shadow-lg shadow-blue-950/5 backdrop-blur";
+
+  const alan =
+    "w-full rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-slate-800 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100";
+
+  const buton =
+    "rounded-xl bg-gradient-to-r from-blue-700 to-blue-500 px-6 py-3 font-semibold text-white shadow-md transition hover:from-blue-800 hover:to-blue-600";
+
+  const baslik =
+    "mb-5 flex items-center gap-3 text-xl font-bold text-blue-950";
+
+  if (yukleniyor) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-950 via-blue-700 to-sky-400">
+        <div className="rounded-2xl bg-white p-8 font-semibold text-blue-900 shadow-xl">
+          Yönetici paneli yükleniyor...
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="min-h-screen bg-slate-700 p-8">
-      <div className="mx-auto max-w-6xl">
+    <main className="min-h-screen bg-gradient-to-br from-[#dceeff] via-[#edf7ff] to-[#b7e5ff]">
 
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white">
-              Yönetici Paneli
-            </h1>
-            <p className="mt-2 text-slate-200">
-              Ders Yönetim Sistemi
-            </p>
+      {/* SOL SABİT MENÜ */}
+      <aside className="fixed left-0 top-0 z-30 hidden h-screen w-64 flex-col bg-gradient-to-b from-[#0751bd] via-[#0869d5] to-[#073b91] px-5 py-6 text-white shadow-2xl md:flex">
+
+        <div className="mb-9 flex items-center gap-3 border-b border-white/20 pb-6">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 text-2xl">
+            🎓
           </div>
+          <div>
+            <h2 className="text-sm font-bold">Üniversite Ders</h2>
+            <p className="text-sm font-bold">Yönetim Sistemi</p>
+          </div>
+        </div>
 
+        <p className="mb-4 text-xs font-bold tracking-widest text-blue-200">
+          YÖNETİCİ MENÜSÜ
+        </p>
+
+        <nav className="flex flex-col gap-2 text-sm font-semibold">
+          <a href="#genel" className="rounded-xl bg-white/20 px-4 py-3 hover:bg-white/30">
+            🏠 Genel Bakış
+          </a>
+          <a href="#ders-olustur" className="rounded-xl px-4 py-3 hover:bg-white/20">
+            📘 Ders Oluştur
+          </a>
+          <a href="#ogrenci-kayit" className="rounded-xl px-4 py-3 hover:bg-white/20">
+            👥 Öğrenci Kayıtları
+          </a>
+          <a href="#dersler" className="rounded-xl px-4 py-3 hover:bg-white/20">
+            📚 Ders Listesi
+          </a>
+          <a href="#kullanicilar" className="rounded-xl px-4 py-3 hover:bg-white/20">
+            🛡️ Kullanıcı Yönetimi
+          </a>
+          <a href="#odevler" className="rounded-xl px-4 py-3 hover:bg-white/20">
+            📄 Ödev Yönetimi
+          </a>
+          <a href="#teslimler" className="rounded-xl px-4 py-3 hover:bg-white/20">
+            📝 Ödev Teslimleri
+          </a>
+        </nav>
+
+        <div className="mt-auto border-t border-white/20 pt-5">
           <button
             onClick={cikisYap}
-            className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800"
+            className="w-full rounded-xl bg-white/15 px-4 py-3 text-left font-semibold hover:bg-white hover:text-blue-900"
           >
-            Çıkış Yap
+            ↪ Çıkış Yap
           </button>
         </div>
+      </aside>
 
-        <div className="mb-6 grid gap-5 md:grid-cols-4">
-          <div className="rounded-xl bg-white p-6 shadow">
-            <p className="font-bold text-[#142B52]">Toplam Kullanıcı</p>
-            <h2 className="mt-2 text-3xl font-bold text-[#142B52]">
-              {kullanicilar.length}
-            </h2>
-          </div>
+      {/* MOBİL ÜST MENÜ */}
+      <div className="relative z-20 flex items-center justify-between bg-gradient-to-r from-blue-800 to-blue-600 p-4 text-white md:hidden">
+        <div className="font-bold">🎓 Yönetici Paneli</div>
+        <button onClick={cikisYap} className="rounded-lg bg-white/15 px-3 py-2">
+          Çıkış
+        </button>
+      </div>
 
-          <div className="rounded-xl bg-white p-6 shadow">
-            <p className="font-bold text-[#142B52]">Öğrenci Sayısı</p>
-            <h2 className="mt-2 text-3xl font-bold text-[#142B52]">
-              {ogrenciler.length}
-            </h2>
-          </div>
+      {/* SAĞ İÇERİK ALANI */}
+      <div className="relative min-h-screen px-4 py-6 md:ml-64 md:px-8 md:py-8">
 
-          <div className="rounded-xl bg-white p-6 shadow">
-            <p className="font-bold text-[#142B52]">Öğretmen Sayısı</p>
-            <h2 className="mt-2 text-3xl font-bold text-[#142B52]">
-              {ogretmenler.length}
-            </h2>
-          </div>
+        <div className="pointer-events-none fixed right-0 top-0 -z-0 h-96 w-96 rounded-full bg-blue-300/20 blur-3xl" />
+        <div className="pointer-events-none fixed bottom-0 right-1/4 -z-0 h-96 w-96 rounded-full bg-cyan-300/20 blur-3xl" />
 
-          <div className="rounded-xl bg-white p-6 shadow">
-            <p className="font-bold text-[#142B52]">Toplam Ders</p>
-            <h2 className="mt-2 text-3xl font-bold text-[#142B52]">
-              {dersler.length}
-            </h2>
-          </div>
-        </div>
+        <div className="relative z-10 mx-auto w-full max-w-[1500px]">
 
-        <section className="mb-8 rounded-xl bg-white p-6 shadow">
-          <h2 className="mb-5 text-xl font-bold text-[#142B52]">
-            Yeni Ders Oluştur ve Öğretmen Ata
-          </h2>
-
-          <form onSubmit={dersOlustur} className="space-y-4">
-            <input
-              value={dersAdi}
-              onChange={(e) => setDersAdi(e.target.value)}
-              placeholder="Ders adı"
-              required
-              className="w-full rounded-lg border p-3 text-slate-900"
-            />
-
-            <textarea
-              value={aciklama}
-              onChange={(e) => setAciklama(e.target.value)}
-              placeholder="Ders açıklaması"
-              className="w-full rounded-lg border p-3 text-slate-900"
-            />
-
-            <select
-              value={ogretmenId}
-              onChange={(e) => setOgretmenId(e.target.value)}
-              required
-              className="w-full rounded-lg border bg-white p-3 text-slate-900"
-            >
-              <option value="">Öğretmen seçin</option>
-              {ogretmenler.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.ad} {o.soyad} - {o.email}
-                </option>
-              ))}
-            </select>
-
+          {/* ÜST BAŞLIK */}
+          <header id="genel" className={`${kart} mb-8 flex flex-wrap items-center justify-between gap-5`}>
+            <div>
+              <p className="mb-2 text-sm font-bold tracking-widest text-blue-700">
+                AKADEMİK YÖNETİM
+              </p>
+              <h1 className="text-3xl font-extrabold text-blue-950 md:text-4xl">
+                Yönetici Paneli
+              </h1>
+              <p className="mt-2 text-slate-500">
+                Sistemin tüm işlemlerini buradan yönetin.
+              </p>
+            </div>
             <button
-              type="submit"
-              className="rounded-lg bg-blue-700 px-6 py-3 font-semibold text-white hover:bg-blue-800"
+              onClick={cikisYap}
+              className={buton}
             >
-              Dersi Oluştur
+              ↪ Çıkış Yap
             </button>
-          </form>
-        </section>
+          </header>
 
-        <section className="mb-8 rounded-xl bg-white p-6 shadow">
-          <h2 className="mb-5 text-xl font-bold text-[#142B52]">
-            Öğrenciyi Derse Kaydet
-          </h2>
+          {/* İSTATİSTİKLER */}
+          <section className="mb-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
 
-          <form onSubmit={ogrenciKaydet} className="space-y-4">
-            <select
-              value={ogrenciId}
-              onChange={(e) => setOgrenciId(e.target.value)}
-              required
-              className="w-full rounded-lg border bg-white p-3 text-slate-900"
-            >
-              <option value="">Öğrenci seçin</option>
-              {ogrenciler.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.ad} {o.soyad} - {o.email}
-                </option>
-              ))}
-            </select>
+            <div className={kart}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold text-slate-500">Toplam Kullanıcı</p>
+                  <h2 className="mt-3 text-4xl font-extrabold text-blue-900">
+                    {kullanicilar.length}
+                  </h2>
+                </div>
+                <div className="rounded-2xl bg-blue-100 p-4 text-3xl">👥</div>
+              </div>
+              <p className="mt-3 text-sm text-blue-600">Tüm hesaplar</p>
+            </div>
 
-            <select
-              value={kayitDersId}
-              onChange={(e) => setKayitDersId(e.target.value)}
-              required
-              className="w-full rounded-lg border bg-white p-3 text-slate-900"
-            >
-              <option value="">Ders seçin</option>
-              {dersler.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.ders_adi}
-                </option>
-              ))}
-            </select>
+            <div className={kart}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold text-slate-500">Öğrenci Sayısı</p>
+                  <h2 className="mt-3 text-4xl font-extrabold text-blue-900">
+                    {ogrenciler.length}
+                  </h2>
+                </div>
+                <div className="rounded-2xl bg-sky-100 p-4 text-3xl">🎓</div>
+              </div>
+              <p className="mt-3 text-sm text-blue-600">Kayıtlı öğrenciler</p>
+            </div>
 
-            <button
-              type="submit"
-              className="rounded-lg bg-green-700 px-6 py-3 font-semibold text-white hover:bg-green-800"
-            >
-              Öğrenciyi Derse Kaydet
-            </button>
-          </form>
-        </section>
+            <div className={kart}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold text-slate-500">Öğretmen Sayısı</p>
+                  <h2 className="mt-3 text-4xl font-extrabold text-blue-900">
+                    {ogretmenler.length}
+                  </h2>
+                </div>
+                <div className="rounded-2xl bg-indigo-100 p-4 text-3xl">👨‍🏫</div>
+              </div>
+              <p className="mt-3 text-sm text-blue-600">Sistemdeki öğretmenler</p>
+            </div>
 
-        <section className="mb-8 rounded-xl bg-white p-6 shadow">
-          <h2 className="mb-5 text-xl font-bold text-[#142B52]">
-            Ders Listesi
-          </h2>
+            <div className={kart}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold text-slate-500">Toplam Ders</p>
+                  <h2 className="mt-3 text-4xl font-extrabold text-blue-900">
+                    {dersler.length}
+                  </h2>
+                </div>
+                <div className="rounded-2xl bg-cyan-100 p-4 text-3xl">📚</div>
+              </div>
+              <p className="mt-3 text-sm text-blue-600">Açılmış dersler</p>
+            </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b text-slate-700">
-                  <th className="p-3">Ders</th>
-                  <th className="p-3">Açıklama</th>
-                  <th className="p-3">Öğretmen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dersler.map((d) => (
-                  <tr key={d.id} className="border-b">
-                    <td className="p-3 font-semibold text-slate-900">
-                      {d.ders_adi}
-                    </td>
-                    <td className="p-3 text-slate-800">
-                      {d.aciklama || "-"}
-                    </td>
-                    <td className="p-3 text-slate-800">
-                      {kullaniciAdi(d.ogretmen_id)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {dersler.length === 0 && (
-              <p className="py-4 text-slate-600">Henüz ders oluşturulmamış.</p>
-            )}
-          </div>
-        </section>
-
-        <section className="mb-8 rounded-xl bg-white p-6 shadow">
-          <h2 className="mb-5 text-xl font-bold text-[#142B52]">
-            Öğrenci Ders Kayıtları
-          </h2>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b text-slate-700">
-                  <th className="p-3">Öğrenci</th>
-                  <th className="p-3">Ders</th>
-                  <th className="p-3">İşlem</th>
-                </tr>
-              </thead>
-              <tbody>
-                {kayitlar.map((k) => (
-                  <tr key={k.id} className="border-b">
-                    <td className="p-3 font-semibold text-slate-900">
-                      {kullaniciAdi(k.ogrenci_id)}
-                    </td>
-                    <td className="p-3 text-slate-800">
-                      {dersAdiBul(k.ders_id)}
-                    </td>
-                    <td className="p-3">
-                      <button
-                        onClick={() => kayitSil(k.id)}
-                        className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700"
-                      >
-                        Kaydı Sil
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {kayitlar.length === 0 && (
-              <p className="py-4 text-slate-600">Henüz öğrenci kaydı yok.</p>
-            )}
-          </div>
-        </section>
-
-        <section className="rounded-xl bg-white p-6 shadow">
-          <h2 className="mb-5 text-xl font-bold text-[#142B52]">
-            Kullanıcı Yönetimi
-          </h2>
           </section>
 
-         
-<section className="mb-8 rounded-xl bg-white p-6 shadow">
-  <h2 className="mb-5 text-xl font-bold text-[#142B52]">
-    Ödev Yönetimi
-  </h2>
+          {/* DERS OLUŞTUR */}
+          <section id="ders-olustur" className={`${kart} mb-8 scroll-mt-6`}>
+            <h2 className={baslik}>
+              <span className="rounded-xl bg-blue-100 p-3 text-2xl">📘</span>
+              Yeni Ders Oluştur ve Öğretmen Ata
+            </h2>
 
-  <div className="overflow-x-auto">
-    <table className="w-full text-left">
-      <thead>
-        <tr className="border-b text-slate-700">
-          <th className="p-3">Ödev</th>
-          <th className="p-3">Ders</th>
-          <th className="p-3">Son Teslim</th>
-          <th className="p-3">Teslim Sayısı</th>
-        </tr>
-      </thead>
-      <tbody>
-        {odevler.map((o) => (
-          <tr key={o.id} className="border-b">
-            <td className="p-3 font-semibold text-slate-900">
-              {o.baslik}
-            </td>
-            <td className="p-3 text-slate-800">
-              {dersAdiBul(o.ders_id)}
-            </td>
-            <td className="p-3 text-slate-800">
-              {o.son_teslim_tarihi
-                ? new Date(o.son_teslim_tarihi).toLocaleString("tr-TR")
-                : "-"}
-            </td>
-            <td className="p-3 font-semibold text-slate-900">
-              {teslimler.filter((t) => t.odev_id === o.id).length}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+            <form onSubmit={dersOlustur} className="grid gap-4 md:grid-cols-2">
+              <input
+                value={dersAdi}
+                onChange={(e) => setDersAdi(e.target.value)}
+                placeholder="Ders adı"
+                required
+                className={alan}
+              />
 
-    {odevler.length === 0 && (
-      <p className="py-4 text-slate-600">Henüz ödev bulunmuyor.</p>
-    )}
-  </div>
-</section>
+              <select
+                value={ogretmenId}
+                onChange={(e) => setOgretmenId(e.target.value)}
+                required
+                className={alan}
+              >
+                <option value="">Öğretmen seçin</option>
+                {ogretmenler.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.ad} {o.soyad} - {o.email}
+                  </option>
+                ))}
+              </select>
 
-<section className="mb-8 rounded-xl bg-white p-6 shadow">
-  <h2 className="mb-5 text-xl font-bold text-[#142B52]">
-    Öğrenci Ödev Teslimleri
-  </h2>
+              <textarea
+                value={aciklama}
+                onChange={(e) => setAciklama(e.target.value)}
+                placeholder="Ders açıklaması"
+                rows={3}
+                className={`${alan} md:col-span-2`}
+              />
 
-  <div className="space-y-4">
-    {teslimler.map((t) => (
-      <div key={t.id} className="rounded-lg border border-slate-200 p-5">
-        <h3 className="font-bold text-lg text-[#142B52]">
-          { odevBasligiBul(t.odev_id)}
-        </h3>
+              <button type="submit" className={`${buton} md:col-span-2`}>
+                + Dersi Oluştur
+              </button>
+            </form>
+          </section>
 
-        <p className="mt-2 text-slate-700">
-          <strong>Öğrenci:</strong> {kullaniciAdi(t.ogrenci_id)}
-        </p>
+          {/* ÖĞRENCİ KAYDET */}
+          <section id="ogrenci-kayit" className={`${kart} mb-8 scroll-mt-6`}>
+            <h2 className={baslik}>
+              <span className="rounded-xl bg-green-100 p-3 text-2xl">👥</span>
+              Öğrenciyi Derse Kaydet
+            </h2>
 
-        <p className="mt-1 text-slate-700">
-          <strong>Ders:</strong>{" "}
-          {dersAdiBul(
-            odevler.find((o) => o.id === t.odev_id)?.ders_id || ""
-          )}
-        </p>
+            <form onSubmit={ogrenciKaydet} className="grid gap-4 md:grid-cols-2">
+              <select
+                value={ogrenciId}
+                onChange={(e) => setOgrenciId(e.target.value)}
+                required
+                className={alan}
+              >
+                <option value="">Öğrenci seçin</option>
+                {ogrenciler.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.ad} {o.soyad} - {o.email}
+                  </option>
+                ))}
+              </select>
 
-        <p className="mt-1 text-slate-700">
-          <strong>Teslim tarihi:</strong>{" "}
-          {t.teslim_tarihi
-            ? new Date(t.teslim_tarihi).toLocaleString("tr-TR")
-            : "-"}
-        </p>
+              <select
+                value={kayitDersId}
+                onChange={(e) => setKayitDersId(e.target.value)}
+                required
+                className={alan}
+              >
+                <option value="">Ders seçin</option>
+                {dersler.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.ders_adi}
+                  </option>
+                ))}
+              </select>
 
-        {t.icerik && (
-          <div className="mt-3 rounded-lg bg-slate-50 p-3 text-slate-800">
-            <strong>Öğrenci cevabı:</strong>
-            <p className="mt-2 whitespace-pre-wrap">{t.icerik}</p>
-          </div>
-        )}
+              <button
+                type="submit"
+                className="rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 px-6 py-3 font-semibold text-white shadow-md hover:from-emerald-700 hover:to-green-600 md:col-span-2"
+              >
+                ✓ Öğrenciyi Derse Kaydet
+              </button>
+            </form>
+          </section>
 
-        {t.baglanti && (
-          <p className="mt-3 break-all text-blue-700">
-            <strong>Bağlantı:</strong>{" "}
-            <a
-              href={t.baglanti}
-              target="_blank"
-              rel="noreferrer"
-              className="underline"
-            >
-              {t.baglanti}
-            </a>
-          </p>
-        )}
+          {/* DERS LİSTESİ */}
+          <section id="dersler" className={`${kart} mb-8 scroll-mt-6`}>
+            <h2 className={baslik}>
+              <span className="rounded-xl bg-blue-100 p-3 text-2xl">📚</span>
+              Ders Listesi
+            </h2>
 
-        {t.dosya_yolu && (
-          <p className="mt-3 break-all text-slate-700">
-            <strong>Dosya yolu:</strong> {t.dosya_yolu}
-          </p>
-        )}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] text-left">
+                <thead>
+                  <tr className="border-b-2 border-blue-100 bg-blue-50 text-blue-900">
+                    <th className="rounded-l-xl p-4">Ders</th>
+                    <th className="p-4">Açıklama</th>
+                    <th className="rounded-r-xl p-4">Öğretmen</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dersler.map((d) => (
+                    <tr key={d.id} className="border-b border-slate-100">
+                      <td className="p-4 font-semibold text-slate-800">{d.ders_adi}</td>
+                      <td className="p-4 text-slate-600">{d.aciklama || "-"}</td>
+                      <td className="p-4 text-slate-700">{kullaniciAdi(d.ogretmen_id)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-        <p className="mt-3 font-bold text-[#142B52]">
-          Verilen Not: {t.puan === null ? "Henüz not verilmedi" : t.puan}
-        </p>
-      </div>
-    ))}
+              {dersler.length === 0 && (
+                <p className="py-6 text-center text-slate-500">
+                  Henüz ders oluşturulmamış.
+                </p>
+              )}
+            </div>
+          </section>
 
-    {teslimler.length === 0 && (
-      <p className="py-4 text-slate-600">
-        Henüz öğrenci teslimi bulunmuyor.
-      </p>
-    )}
-  </div>
-</section>
+          {/* ÖĞRENCİ KAYITLARI */}
+          <section className={`${kart} mb-8`}>
+            <h2 className={baslik}>
+              <span className="rounded-xl bg-sky-100 p-3 text-2xl">📝</span>
+              Öğrenci Ders Kayıtları
+            </h2>
 
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] text-left">
+                <thead>
+                  <tr className="border-b-2 border-blue-100 bg-blue-50 text-blue-900">
+                    <th className="rounded-l-xl p-4">Öğrenci</th>
+                    <th className="p-4">Ders</th>
+                    <th className="rounded-r-xl p-4">İşlem</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {kayitlar.map((k) => (
+                    <tr key={k.id} className="border-b border-slate-100">
+                      <td className="p-4 font-semibold text-slate-800">
+                        {kullaniciAdi(k.ogrenci_id)}
+                      </td>
+                      <td className="p-4 text-slate-600">
+                        {dersAdiBul(k.ders_id)}
+                      </td>
+                      <td className="p-4">
+                        <button
+                          onClick={() => kayitSil(k.id)}
+                          className="rounded-lg bg-red-50 px-4 py-2 font-semibold text-red-600 transition hover:bg-red-600 hover:text-white"
+                        >
+                          🗑 Kaydı Sil
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
+              {kayitlar.length === 0 && (
+                <p className="py-6 text-center text-slate-500">
+                  Henüz öğrenci kaydı yok.
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* KULLANICI YÖNETİMİ */}
+          <section id="kullanicilar" className={`${kart} mb-8 scroll-mt-6`}>
+            <h2 className={baslik}>
+              <span className="rounded-xl bg-indigo-100 p-3 text-2xl">🛡️</span>
+              Kullanıcı Yönetimi
+            </h2>
+
+            <div className="space-y-3">
+              {kullanicilar.map((k) => (
+                <div
+                  key={k.id}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-100 bg-blue-50/60 p-4"
+                >
+                  <div>
+                    <p className="font-bold text-slate-800">
+                      {k.ad} {k.soyad}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500">{k.email}</p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-semibold text-slate-600">Rol:</span>
+                    <select
+                      value={k.rol}
+                      onChange={(e) => rolDegistir(k.id, e.target.value)}
+                      className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-900 outline-none focus:ring-2 focus:ring-blue-200"
+                    >
+                      <option value="ogrenci">Öğrenci</option>
+                      <option value="ogretmen">Öğretmen</option>
+                      <option value="yonetici">Yönetici</option>
+                    </select>
+                  </div>
+                </div>
+              ))}
+
+              {kullanicilar.length === 0 && (
+                <p className="py-6 text-center text-slate-500">
+                  Kullanıcı bulunamadı.
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* ÖDEV YÖNETİMİ */}
+          <section id="odevler" className={`${kart} mb-8 scroll-mt-6`}>
+            <h2 className={baslik}>
+              <span className="rounded-xl bg-purple-100 p-3 text-2xl">📄</span>
+              Ödev Yönetimi
+            </h2>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[650px] text-left">
+                <thead>
+                  <tr className="border-b-2 border-blue-100 bg-blue-50 text-blue-900">
+                    <th className="rounded-l-xl p-4">Ödev</th>
+                    <th className="p-4">Ders</th>
+                    <th className="p-4">Son Teslim</th>
+                    <th className="rounded-r-xl p-4">Teslim Sayısı</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {odevler.map((o) => (
+                    <tr key={o.id} className="border-b border-slate-100">
+                      <td className="p-4 font-semibold text-slate-800">{o.baslik}</td>
+                      <td className="p-4 text-slate-600">{dersAdiBul(o.ders_id)}</td>
+                      <td className="p-4 text-slate-600">
+                        {o.son_teslim_tarihi
+                          ? new Date(o.son_teslim_tarihi).toLocaleString("tr-TR")
+                          : "-"}
+                      </td>
+                      <td className="p-4 font-bold text-blue-700">
+                        {teslimler.filter((t) => t.odev_id === o.id).length}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {odevler.length === 0 && (
+                <p className="py-6 text-center text-slate-500">
+                  Henüz ödev bulunmuyor.
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* ÖDEV TESLİMLERİ */}
+          <section id="teslimler" className={`${kart} mb-8 scroll-mt-6`}>
+            <h2 className={baslik}>
+              <span className="rounded-xl bg-cyan-100 p-3 text-2xl">📑</span>
+              Öğrenci Ödev Teslimleri
+            </h2>
+
+            <div className="space-y-5">
+              {teslimler.map((t) => (
+                <div
+                  key={t.id}
+                  className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50 p-5"
+                >
+                  <h3 className="text-lg font-bold text-blue-900">
+                    {odevBasligiBul(t.odev_id)}
+                  </h3>
+
+                  <div className="mt-3 grid gap-2 text-sm text-slate-700 md:grid-cols-2">
+                    <p><strong>Öğrenci:</strong> {kullaniciAdi(t.ogrenci_id)}</p>
+                    <p>
+                      <strong>Ders:</strong>{" "}
+                      {dersAdiBul(
+                        odevler.find((o) => o.id === t.odev_id)?.ders_id || ""
+                      )}
+                    </p>
+                    <p>
+                      <strong>Teslim tarihi:</strong>{" "}
+                      {t.teslim_tarihi
+                        ? new Date(t.teslim_tarihi).toLocaleString("tr-TR")
+                        : "-"}
+                    </p>
+                  </div>
+
+                  {t.icerik && (
+                    <div className="mt-4 rounded-xl border border-blue-100 bg-white p-4 text-slate-700">
+                      <strong className="text-blue-900">Öğrenci cevabı:</strong>
+                      <p className="mt-2 whitespace-pre-wrap">{t.icerik}</p>
+                    </div>
+                  )}
+
+                  {t.baglanti && (
+                    <p className="mt-4 break-all text-blue-700">
+                      <strong>Bağlantı: </strong>
+                      <a
+                        href={t.baglanti}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        {t.baglanti}
+                      </a>
+                    </p>
+                  )}
+
+                  {t.dosya_yolu && (
+                    <p className="mt-3 break-all text-sm text-slate-600">
+                      <strong>Dosya yolu:</strong> {t.dosya_yolu}
+                    </p>
+                  )}
+
+                  <div className="mt-4 inline-flex rounded-xl bg-blue-100 px-4 py-3 font-bold text-blue-900">
+                    Verilen Not: {t.puan === null ? "Henüz not verilmedi" : t.puan}
+                  </div>
+                </div>
+              ))}
+
+              {teslimler.length === 0 && (
+                <p className="py-6 text-center text-slate-500">
+                  Henüz öğrenci teslimi bulunmuyor.
+                </p>
+              )}
+            </div>
+          </section>
+
+          <footer className="pb-6 pt-2 text-center text-sm text-blue-900/70">
+            WEB 203 • Üniversite Ders Yönetim Sistemi
+          </footer>
+
+        </div>
       </div>
     </main>
   );
