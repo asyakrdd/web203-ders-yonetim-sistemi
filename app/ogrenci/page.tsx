@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -36,10 +35,12 @@ export default function OgrenciPage() {
       return;
     }
 
+    const aktifOgrenciId = oturum.user.id;
+
     const { data: profil, error } = await supabase
       .from("kullanicilar")
       .select("rol")
-      .eq("id", oturum.user.id)
+      .eq("id", aktifOgrenciId)
       .single();
 
     if (error || profil?.rol !== "ogrenci") {
@@ -47,11 +48,11 @@ export default function OgrenciPage() {
       return;
     }
 
-    setOgrenciId(oturum.user.id);
+    setOgrenciId(aktifOgrenciId);
 
     await Promise.all([
       dersleriGetir(),
-      kayitlariGetir(oturum.user.id),
+      kayitlariGetir(aktifOgrenciId),
     ]);
 
     setYukleniyor(false);
@@ -81,6 +82,11 @@ export default function OgrenciPage() {
   }
 
   async function kayitlariGetir(id: string) {
+    if (!id) {
+      setMesaj("Öğrenci kimliği alınamadı. Lütfen tekrar giriş yapın.");
+      return;
+    }
+
     const { data, error } = await supabase
       .from("kayitlar")
       .select("id, ders_id")
@@ -94,10 +100,13 @@ export default function OgrenciPage() {
     const liste = data || [];
     setKayitlar(liste);
 
-    await odevleriGetir(liste);
+    await odevleriGetir(liste, id);
   }
 
-  async function odevleriGetir(kayitListesi: any[]) {
+  async function odevleriGetir(
+    kayitListesi: any[],
+    id: string
+  ) {
     if (kayitListesi.length === 0) {
       setOdevler([]);
       setTeslimler([]);
@@ -120,10 +129,18 @@ export default function OgrenciPage() {
     const liste = data || [];
     setOdevler(liste);
 
-    await teslimleriGetir(liste);
+    await teslimleriGetir(liste, id);
   }
 
-  async function teslimleriGetir(odevListesi: any[]) {
+  async function teslimleriGetir(
+    odevListesi: any[],
+    id: string
+  ) {
+    if (!id) {
+      setMesaj("Öğrenci kimliği alınamadı. Lütfen tekrar giriş yapın.");
+      return;
+    }
+
     if (odevListesi.length === 0) {
       setTeslimler([]);
       return;
@@ -134,7 +151,7 @@ export default function OgrenciPage() {
     const { data, error } = await supabase
       .from("teslimler")
       .select("*")
-      .eq("ogrenci_id", ogrenciId)
+      .eq("ogrenci_id", id)
       .in("odev_id", odevIdleri);
 
     if (error) {
@@ -147,6 +164,11 @@ export default function OgrenciPage() {
 
   async function derseKayitOl(dersId: string) {
     setMesaj("");
+
+    if (!ogrenciId) {
+      setMesaj("Öğrenci bilgisi alınamadı.");
+      return;
+    }
 
     const zatenKayitli = kayitlar.some(
       (kayit) => kayit.ders_id === dersId
@@ -174,6 +196,11 @@ export default function OgrenciPage() {
   async function odevTeslimEt(odev: any) {
     setMesaj("");
 
+    if (!ogrenciId) {
+      setMesaj("Öğrenci bilgisi alınamadı. Lütfen tekrar giriş yapın.");
+      return;
+    }
+
     const icerik = icerikler[odev.id]?.trim() || "";
     const baglanti = baglantilar[odev.id]?.trim() || "";
     const dosya = dosyalar[odev.id];
@@ -183,10 +210,7 @@ export default function OgrenciPage() {
       return;
     }
 
-    if (
-      dosya &&
-      dosya.size > 10 * 1024 * 1024
-    ) {
+    if (dosya && dosya.size > 10 * 1024 * 1024) {
       setMesaj("Dosya boyutu en fazla 10 MB olabilir.");
       return;
     }
@@ -206,7 +230,7 @@ export default function OgrenciPage() {
       ? `${ogrenciId}/${odev.id}/${Date.now()}-${dosya.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`
       : null;
 
-    const { data: teslim, error: teslimHatasi } = await supabase
+    const { error: teslimHatasi } = await supabase
       .from("teslimler")
       .insert({
         odev_id: odev.id,
@@ -215,9 +239,7 @@ export default function OgrenciPage() {
         baglanti: baglanti || null,
         dosya_yolu: dosyaYolu,
         teslim_tarihi: new Date().toISOString(),
-      })
-      .select()
-      .single();
+      });
 
     if (teslimHatasi) {
       setGonderiliyor(false);
@@ -236,7 +258,8 @@ export default function OgrenciPage() {
           "Teslim kaydı oluşturuldu ancak dosya yüklenemedi: " +
           dosyaHatasi.message
         );
-        await teslimleriGetir(odevler);
+
+        await teslimleriGetir(odevler, ogrenciId);
         return;
       }
     }
@@ -259,7 +282,7 @@ export default function OgrenciPage() {
       [odev.id]: null,
     }));
 
-    await teslimleriGetir(odevler);
+    await teslimleriGetir(odevler, ogrenciId);
   }
 
   async function cikisYap() {
@@ -426,9 +449,11 @@ export default function OgrenciPage() {
                   <h3 className="text-lg font-bold text-slate-900">
                     {ders.ders_adi}
                   </h3>
+
                   <p className="mt-2 text-slate-700">
                     {ders.aciklama || "Ders açıklaması bulunmuyor."}
                   </p>
+
                   <p className="mt-3 font-semibold text-green-800">
                     Kayıtlı
                   </p>
@@ -493,7 +518,9 @@ export default function OgrenciPage() {
                         </p>
 
                         <p className="mt-2 font-semibold text-slate-800">
-                          Not: {teslim.puan === null ? "Henüz not verilmedi." : `${teslim.puan} / 100`}
+                          Not: {teslim.puan === null
+                            ? "Henüz not verilmedi."
+                            : `${teslim.puan} / 100`}
                         </p>
 
                         {teslim.dosya_yolu && (
